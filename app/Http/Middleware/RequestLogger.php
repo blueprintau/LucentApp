@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Middleware;
+namespace App\Http\Middleware;
 
 use Lucent\Facades\Log;
 use Psr\Http\Message\ResponseInterface;

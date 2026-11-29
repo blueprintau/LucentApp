@@ -11,7 +11,7 @@ use Tests\TestCase;
  * correctly, and to show the shape of a test. Replace it (or add to it)
  * as you build out your application.
  */
-class ExampleTest extends TestCase
+final class ExampleTest extends TestCase
 {
     public function test_application_is_configured(): void
     {
