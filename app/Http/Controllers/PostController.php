@@ -52,7 +52,7 @@ class PostController
         ], 201);
     }
 
-    public function show(#[Bind(resolve: 'slug')] Post $post): Response
+    public function show(#[Bind] Post $post): Response
     {
         return Response::json([
             'post' => [
