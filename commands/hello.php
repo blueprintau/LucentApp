@@ -1,6 +1,6 @@
 <?php
 
-use App\Commands\HelloCommand;
+use App\Console\Commands\HelloCommand;
 use Lucent\Facades\CommandLine;
 
 // Register custom CLI commands here. Files in this directory are

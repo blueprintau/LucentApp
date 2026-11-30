@@ -2,74 +2,78 @@
 
 namespace Tests\Feature;
 
-use App\Models\User;
-use Lucent\Facades\App;
-use Lucent\Http\Message\ServerRequest;
-use Lucent\Http\Message\Uri;
+use App\Models\Post;
 use Tests\TestCase;
 
 /**
  * Example feature test.
  *
  * Dispatches real HTTP requests through the application (routes/api.php)
- * against a throwaway sqlite database, exercising the example
- * UserController end-to-end — including route model binding.
+ * against a throwaway in-memory sqlite database, exercising the example
+ * PostController end-to-end — constraint validation, Radiant persistence
+ * and `#[Bind]` route model binding.
  */
-class ExampleFeatureTest extends TestCase
+final class ExampleFeatureTest extends TestCase
 {
     protected function setUp(): void
     {
         parent::setUp();
 
-        $this->setUpDatabase([User::class]);
+        $this->setUpDatabase([Post::class]);
     }
 
-    public function test_create_user(): void
+    public function test_create_post(): void
     {
-        $request = (new ServerRequest('POST', Uri::fromString('/user/create')))
-            ->withParsedBody([
-                'name' => 'Jane Doe',
-                'email' => 'jane@example.com',
-            ]);
-
-        $response = App::handleHttpRequest($request);
+        $response = $this->request('POST', '/post/create', [
+            'title' => 'Hello Lucent',
+            'slug' => 'hello-lucent',
+            'body' => 'First post.',
+        ]);
 
         $this->assertSame(201, $response->getStatusCode());
 
         $decoded = json_decode((string) $response->getBody(), true);
 
-        $this->assertSame('User created', $decoded['message']);
+        $this->assertSame('Post created', $decoded['message']);
         $this->assertArrayHasKey('id', $decoded);
 
         // The record should now exist in the database.
-        $this->assertNotNull(User::where('email', 'jane@example.com')->getFirst());
+        $this->assertNotNull(Post::where('slug', '=', 'hello-lucent')->first());
     }
 
-    public function test_show_user_via_route_model_binding(): void
+    public function test_create_post_returns_validation_errors(): void
     {
-        $user = new User('John Doe', 'john@example.com');
-        $this->assertTrue($user->create());
+        $response = $this->request('POST', '/post/create', [
+            'title' => '',
+        ]);
 
-        $request = new ServerRequest('GET', Uri::fromString('/user/' . $user->getId()));
+        $this->assertSame(400, $response->getStatusCode());
 
-        $response = App::handleHttpRequest($request);
+        $decoded = json_decode((string) $response->getBody(), true);
+        $this->assertArrayHasKey('errors', $decoded);
+    }
+
+    public function test_show_post_via_route_model_binding(): void
+    {
+        $post = new Post('John Doe', 'john-doe');
+        $post->save();
+
+        $response = $this->request('GET', '/post/' . $post->id);
 
         $this->assertSame(200, $response->getStatusCode());
 
         $decoded = json_decode((string) $response->getBody(), true);
 
-        $this->assertSame('John Doe', $decoded['user']['name']);
-        $this->assertSame('john@example.com', $decoded['user']['email']);
+        $this->assertSame('John Doe', $decoded['post']['title']);
+        $this->assertSame('john-doe', $decoded['post']['slug']);
 
         // The RequestLogger middleware should have added this header.
         $this->assertSame('RequestLogger', $response->getHeaderLine('X-Lucent-Middleware'));
     }
 
-    public function test_show_user_returns_404_when_not_found(): void
+    public function test_show_post_returns_404_when_not_found(): void
     {
-        $request = new ServerRequest('GET', Uri::fromString('/user/99999'));
-
-        $response = App::handleHttpRequest($request);
+        $response = $this->request('GET', '/post/99999');
 
         $this->assertSame(404, $response->getStatusCode());
     }
